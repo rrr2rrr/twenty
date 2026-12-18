@@ -1,5 +1,6 @@
+import { useIsRecordIndexRestoredFromSplitView } from '@/object-record/record-index/hooks/useIsRecordIndexRestoredFromSplitView';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
-
+import { RecordTableVisibleRowsRefreshContext } from '@/object-record/record-table/contexts/RecordTableVisibleRowsRefreshContext';
 import { recordTableWentFromEmptyToNotEmptyComponentState } from '@/object-record/record-table/states/recordTableWentFromEmptyToNotEmptyComponentState';
 import { useTriggerInitialRecordTableDataLoad } from '@/object-record/record-table/virtualization/hooks/useTriggerInitialRecordTableDataLoad';
 import { isInitializingVirtualTableDataLoadingComponentState } from '@/object-record/record-table/virtualization/states/isInitializingVirtualTableDataLoadingComponentState';
@@ -16,6 +17,9 @@ import { useEffect, useState } from 'react';
 // TODO: see if we can merge the initial and load more processes, to have only one load at scroll index effect
 export const RecordTableVirtualizedInitialDataLoadEffect = () => {
   const { recordTableId, visibleRecordFields } = useRecordTableContextOrThrow();
+  const isRestoredFromSplitView = useIsRecordIndexRestoredFromSplitView();
+  const refreshVisibleRows =
+    RecordTableVisibleRowsRefreshContext.useContextOrThrow();
 
   const [lastRecordTableQueryIdentifier, setLastRecordTableQueryIdentifier] =
     useAtomComponentState(lastRecordTableQueryIdentifierComponentState);
@@ -75,7 +79,13 @@ export const RecordTableVirtualizedInitialDataLoadEffect = () => {
         setLastRecordTableQueryIdentifier(queryIdentifier);
         setLastContextStoreVirtualizedVisibleRecordFields(visibleRecordFields);
 
-        await triggerInitialRecordTableDataLoad();
+        const shouldRestoreVisibleRows =
+          !isInitializedOnMount && isRestoredFromSplitView;
+        const loadRecords = shouldRestoreVisibleRows
+          ? refreshVisibleRows
+          : triggerInitialRecordTableDataLoad;
+
+        await loadRecords();
       } else if (
         queryIdentifier !== lastRecordTableQueryIdentifier &&
         !isFetchingMoreRecords
@@ -121,6 +131,8 @@ export const RecordTableVirtualizedInitialDataLoadEffect = () => {
     setLastContextStoreVirtualizedVisibleRecordFields,
     visibleRecordFields,
     isInitializedOnMount,
+    isRestoredFromSplitView,
+    refreshVisibleRows,
     setIsInitializedOnMount,
   ]);
 
