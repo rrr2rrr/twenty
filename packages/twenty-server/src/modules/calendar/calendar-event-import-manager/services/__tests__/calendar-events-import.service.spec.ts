@@ -18,6 +18,7 @@ import { CalendarEventsImportService } from 'src/modules/calendar/calendar-event
 import { CalendarImportEventsService } from 'src/modules/calendar/calendar-event-import-manager/services/calendar-import-events.service';
 import { CalendarSaveEventsService } from 'src/modules/calendar/calendar-event-import-manager/services/calendar-save-events.service';
 import { CalendarChannelSyncStatusService } from 'src/modules/calendar/common/services/calendar-channel-sync-status.service';
+import { InternalIdentitiesService } from 'src/modules/messaging/message-import-manager/services/internal-identities.service';
 import { EmailAliasManagerService } from 'src/modules/connected-account/email-alias-manager/services/email-alias-manager.service';
 
 const WORKSPACE_ID = 'workspace-id';
@@ -124,6 +125,14 @@ describe('CalendarEventsImportService', () => {
           provide: WorkspaceInternalImportService,
           useValue: {
             isInternalImportEnabled: jest.fn().mockResolvedValue(false),
+          },
+        },
+        {
+          provide: InternalIdentitiesService,
+          useValue: {
+            getInternalIdentities: jest
+              .fn()
+              .mockResolvedValue({ domains: [], handles: [] }),
           },
         },
       ],
