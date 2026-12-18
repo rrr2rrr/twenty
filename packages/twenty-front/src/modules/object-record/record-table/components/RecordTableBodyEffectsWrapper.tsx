@@ -1,3 +1,5 @@
+import { memo, type RefObject } from 'react';
+
 import { RecordTableDeactivateRecordTableRowEffect } from '@/object-record/record-table/components/RecordTableDeactivateRecordTableRowEffect';
 import { RecordTableEmptyHasNewRecordEffect } from '@/object-record/record-table/components/RecordTableEmptyHasNewRecordEffect';
 import { RecordSelectionEscapeHotkeyEffect } from '@/object-record/record-selection/components/RecordSelectionEscapeHotkeyEffect';
@@ -6,19 +8,19 @@ import { RecordTableBodyFocusKeyboardEffect } from '@/object-record/record-table
 import { RecordTableRecordGroupBodyEffects } from '@/object-record/record-table/record-table-body/components/RecordTableRecordGroupBodyEffects';
 import { RecordTableRecordGroupsSSESubscribeEffect } from '@/object-record/record-table/record-table-body/components/RecordTableRecordGroupsSSESubscribeEffect';
 import { RecordTableNoRecordGroupScrollToPreviousRecordEffect } from '@/object-record/record-table/virtualization/components/RecordTableNoRecordGroupScrollToPreviousRecordEffect';
-import { RecordTableVirtualizedFieldMetadataUpdateEffect } from '@/object-record/record-table/virtualization/components/RecordTableVirtualizedFieldMetadataUpdateEffect';
+import { RecordTableVisibleRowsRefreshProvider } from '@/object-record/record-table/virtualization/components/RecordTableVisibleRowsRefreshProvider';
+import { RecordTableVirtualizedRowEffects } from '@/object-record/record-table/virtualization/components/RecordTableVirtualizedRowEffects';
 import { RecordTableVirtualizedInitialDataLoadEffect } from '@/object-record/record-table/virtualization/components/RecordTableVirtualizedInitialDataLoadEffect';
+import { RecordTableVirtualizedDataChangedEffect } from '@/object-record/record-table/virtualization/components/RecordTableVirtualizedDataChangedEffect';
+import { RecordTableVirtualizedFieldMetadataUpdateEffect } from '@/object-record/record-table/virtualization/components/RecordTableVirtualizedFieldMetadataUpdateEffect';
 
-export interface RecordTableBodyEffectsWrapperProps {
+type RecordTableBodyEffectsWrapperProps = {
   hasRecordGroups: boolean;
-  tableBodyRef: React.RefObject<HTMLDivElement | null>;
-}
+  tableBodyRef: RefObject<HTMLDivElement | null>;
+};
 
-export const RecordTableBodyEffectsWrapper = ({
-  hasRecordGroups,
-  tableBodyRef,
-}: RecordTableBodyEffectsWrapperProps) => {
-  return (
+export const RecordTableBodyEffectsWrapper = memo(
+  ({ hasRecordGroups, tableBodyRef }: RecordTableBodyEffectsWrapperProps) => (
     <>
       {hasRecordGroups ? (
         <>
@@ -29,8 +31,12 @@ export const RecordTableBodyEffectsWrapper = ({
         <>
           <RecordTableEmptyHasNewRecordEffect />
           <RecordTableNoRecordGroupScrollToPreviousRecordEffect />
-          <RecordTableVirtualizedInitialDataLoadEffect />
-          <RecordTableVirtualizedFieldMetadataUpdateEffect />
+          <RecordTableVisibleRowsRefreshProvider>
+            <RecordTableVirtualizedInitialDataLoadEffect />
+            <RecordTableVirtualizedDataChangedEffect />
+            <RecordTableVirtualizedFieldMetadataUpdateEffect />
+            <RecordTableVirtualizedRowEffects />
+          </RecordTableVisibleRowsRefreshProvider>
         </>
       )}
       <RecordSelectionEscapeHotkeyEffect />
@@ -38,5 +44,5 @@ export const RecordTableBodyEffectsWrapper = ({
       <RecordTableBodyFocusClickOutsideEffect tableBodyRef={tableBodyRef} />
       <RecordTableDeactivateRecordTableRowEffect />
     </>
-  );
-};
+  ),
+);

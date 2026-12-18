@@ -3,8 +3,6 @@ import { useRef } from 'react';
 
 import { useObjectPermissionsForObject } from '@/object-record/hooks/useObjectPermissionsForObject';
 import { hasRecordGroupsComponentSelector } from '@/object-record/record-group/states/selectors/hasRecordGroupsComponentSelector';
-import { isRecordGroupTabsDisplayedComponentSelector } from '@/object-record/record-group/states/selectors/isRecordGroupTabsDisplayedComponentSelector';
-import { recordIndexHasRecordsComponentSelector } from '@/object-record/record-index/states/selectors/recordIndexHasRecordsComponentSelector';
 import { RecordTableBodyEffectsWrapper } from '@/object-record/record-table/components/RecordTableBodyEffectsWrapper';
 import { RecordTableContent } from '@/object-record/record-table/components/RecordTableContent';
 import { RecordTableEmpty } from '@/object-record/record-table/components/RecordTableEmpty';
@@ -13,21 +11,14 @@ import { RecordTableScrollToFocusedRowEffect } from '@/object-record/record-tabl
 import { RECORD_TABLE_CLICK_OUTSIDE_LISTENER_ID } from '@/object-record/record-table/constants/RecordTableClickOutsideListenerId';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { useResetRecordSelection } from '@/object-record/record-selection/hooks/useResetRecordSelection';
-import { isRecordTableEmptyStateHiddenComponentState } from '@/object-record/record-table/states/isRecordTableEmptyStateHiddenComponentState';
-import { isRecordTableInitialLoadingComponentState } from '@/object-record/record-table/states/isRecordTableInitialLoadingComponentState';
+import { recordTableBodyDisplayComponentSelector } from '@/object-record/record-table/states/selectors/recordTableBodyDisplayComponentSelector';
 import { useClickOutsideListener } from '@/ui/utilities/pointer-event/hooks/useClickOutsideListener';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
-import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
-import isEmpty from 'lodash.isempty';
 import { canAccessThroughAllRecordsOrRlsPermission } from 'twenty-shared/utils';
 
 export const RecordTable = () => {
-  const {
-    recordTableId,
-    objectNameSingular,
-    objectMetadataItem,
-    visibleRecordFields,
-  } = useRecordTableContextOrThrow();
+  const { recordTableId, objectNameSingular, objectMetadataItem } =
+    useRecordTableContextOrThrow();
 
   const objectPermissions = useObjectPermissionsForObject(
     objectMetadataItem.id,
@@ -39,18 +30,8 @@ export const RecordTable = () => {
     RECORD_TABLE_CLICK_OUTSIDE_LISTENER_ID,
   );
 
-  const isRecordTableInitialLoading = useAtomComponentStateValue(
-    isRecordTableInitialLoadingComponentState,
-    recordTableId,
-  );
-
-  const recordTableHasRecords = useAtomComponentSelectorValue(
-    recordIndexHasRecordsComponentSelector,
-    recordTableId,
-  );
-
-  const isRecordTableEmptyStateHidden = useAtomComponentStateValue(
-    isRecordTableEmptyStateHiddenComponentState,
+  const recordTableBodyDisplay = useAtomComponentSelectorValue(
+    recordTableBodyDisplayComponentSelector,
     recordTableId,
   );
 
@@ -60,15 +41,13 @@ export const RecordTable = () => {
   );
 
   // The group tabs render inside the table body, so it stays mounted for them
-  const isRecordGroupTabsDisplayed = useAtomComponentSelectorValue(
-    isRecordGroupTabsDisplayedComponentSelector,
-    recordTableId,
-  );
+  const shouldShowEmptyTable =
+    recordTableBodyDisplay === 'empty' && !hasRecordGroups;
+
+  const shouldShowTableContent =
+    recordTableBodyDisplay !== 'waiting-for-fields' && !shouldShowEmptyTable;
 
   const { resetRecordSelection } = useResetRecordSelection(recordTableId);
-
-  const recordTableIsEmpty =
-    !isRecordTableInitialLoading && !recordTableHasRecords;
 
   if (!isNonEmptyString(objectNameSingular)) {
     return <></>;
@@ -98,13 +77,8 @@ export const RecordTable = () => {
           <RecordTableScrollToFocusedRowEffect />
         </>
       )}
-      {isRecordTableInitialLoading &&
-      isEmpty(visibleRecordFields) ? null : recordTableIsEmpty &&
-        !hasRecordGroups &&
-        !isRecordGroupTabsDisplayed &&
-        !isRecordTableEmptyStateHidden ? (
-        <RecordTableEmpty tableBodyRef={tableBodyRef} />
-      ) : (
+      {shouldShowEmptyTable && <RecordTableEmpty tableBodyRef={tableBodyRef} />}
+      {shouldShowTableContent && (
         <RecordTableContent
           tableBodyRef={tableBodyRef}
           handleDragSelectionStart={handleDragSelectionStart}

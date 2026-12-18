@@ -8,8 +8,7 @@ import { currentRecordFiltersComponentState } from '@/object-record/record-filte
 import { useRefetchAggregateQueriesForObjectMetadataItem } from '@/object-record/hooks/useRefetchAggregateQueriesForObjectMetadataItem';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
 import { currentRecordSortsComponentState } from '@/object-record/record-sort/states/currentRecordSortsComponentState';
-import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
-import { useResetVirtualizationBecauseDataChanged } from '@/object-record/record-table/virtualization/hooks/useResetVirtualizationBecauseDataChanged';
+import { RecordTableVisibleRowsRefreshContext } from '@/object-record/record-table/contexts/RecordTableVisibleRowsRefreshContext';
 import { useListenToEventsForQuery } from '@/sse-db-event/hooks/useListenToEventsForQuery';
 import { useAtomComponentStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentStateValue';
 import { useAtomStateValue } from '@/ui/utilities/state/jotai/hooks/useAtomStateValue';
@@ -17,24 +16,23 @@ import { computeRecordGqlOperationFilter } from 'twenty-shared/utils';
 
 export const RecordTableVirtualizedSSESubscribeEffect = () => {
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
-  const { objectNameSingular } = useRecordTableContextOrThrow();
   const { filterValueDependencies } = useFilterValueDependencies();
 
-  const { resetVirtualizationBecauseDataChanged } =
-    useResetVirtualizationBecauseDataChanged(objectNameSingular);
+  const refreshVisibleRows =
+    RecordTableVisibleRowsRefreshContext.useContextOrThrow();
 
   const { refetchAggregateQueriesForObjectMetadataItem } =
     useRefetchAggregateQueriesForObjectMetadataItem();
 
   const reloadTable = useCallback(async () => {
     await Promise.all([
-      resetVirtualizationBecauseDataChanged(),
+      refreshVisibleRows(),
       refetchAggregateQueriesForObjectMetadataItem({ objectMetadataItem }),
     ]);
   }, [
     objectMetadataItem,
     refetchAggregateQueriesForObjectMetadataItem,
-    resetVirtualizationBecauseDataChanged,
+    refreshVisibleRows,
   ]);
 
   const flattenedFieldMetadataItems = useAtomStateValue(

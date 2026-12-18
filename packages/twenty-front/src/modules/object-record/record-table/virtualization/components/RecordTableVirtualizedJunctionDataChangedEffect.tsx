@@ -2,17 +2,17 @@ import { useListenToScopedRelationRecordOperation } from '@/object-record/record
 import { useListenToJunctionRecordOperation } from '@/object-record/record-table-widget/hooks/useListenToJunctionRecordOperation';
 import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { SSE_TABLE_DEBOUNCE_TIME_IN_MS_TO_AVOID_SSE_OWN_EVENTS_RACE_CONDITION } from '@/object-record/record-table/virtualization/constants/SseTableDebounceTimeInMsToAvoidSseOwnEventsRaceCondition';
-import { useResetVirtualizationBecauseDataChanged } from '@/object-record/record-table/virtualization/hooks/useResetVirtualizationBecauseDataChanged';
+import { RecordTableVisibleRowsRefreshContext } from '@/object-record/record-table/contexts/RecordTableVisibleRowsRefreshContext';
 import { useDebouncedCallback } from 'use-debounce';
 
 export const RecordTableVirtualizedJunctionDataChangedEffect = () => {
   const { objectNameSingular } = useRecordTableContextOrThrow();
 
-  const { resetVirtualizationBecauseDataChanged } =
-    useResetVirtualizationBecauseDataChanged(objectNameSingular);
+  const refreshVisibleRows =
+    RecordTableVisibleRowsRefreshContext.useContextOrThrow();
 
-  const debouncedResetVirtualizationBecauseDataChanged = useDebouncedCallback(
-    resetVirtualizationBecauseDataChanged,
+  const debouncedRefreshVisibleRows = useDebouncedCallback(
+    refreshVisibleRows,
     SSE_TABLE_DEBOUNCE_TIME_IN_MS_TO_AVOID_SSE_OWN_EVENTS_RACE_CONDITION,
     {
       leading: false,
@@ -20,15 +20,15 @@ export const RecordTableVirtualizedJunctionDataChangedEffect = () => {
   );
 
   useListenToJunctionRecordOperation({
-    onJunctionRecordOperation: debouncedResetVirtualizationBecauseDataChanged,
+    onJunctionRecordOperation: debouncedRefreshVisibleRows,
   });
 
   useListenToScopedRelationRecordOperation({
     objectNameSingular,
-    onScopedRelationRecordOperation: resetVirtualizationBecauseDataChanged,
+    onScopedRelationRecordOperation: refreshVisibleRows,
     debounceTimeInMs:
       SSE_TABLE_DEBOUNCE_TIME_IN_MS_TO_AVOID_SSE_OWN_EVENTS_RACE_CONDITION,
   });
 
-  return <></>;
+  return null;
 };

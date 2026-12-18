@@ -3,19 +3,15 @@ import { useDebouncedCallback } from 'use-debounce';
 import { useListenToObjectRecordOperationBrowserEvent } from '@/browser-event/hooks/useListenToObjectRecordOperationBrowserEvent';
 import { type ObjectRecordOperationBrowserEventDetail } from '@/browser-event/types/ObjectRecordOperationBrowserEventDetail';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
-import { useRecordTableContextOrThrow } from '@/object-record/record-table/contexts/RecordTableContext';
 import { SSE_TABLE_DEBOUNCE_TIME_IN_MS_TO_AVOID_SSE_OWN_EVENTS_RACE_CONDITION } from '@/object-record/record-table/virtualization/constants/SseTableDebounceTimeInMsToAvoidSseOwnEventsRaceCondition';
 import { useGetShouldResetTableVirtualizationForUpdateInputs } from '@/object-record/record-table/virtualization/hooks/useGetShouldResetTableVirtualizationForUpdateInputs';
-import { useResetVirtualizationBecauseDataChanged } from '@/object-record/record-table/virtualization/hooks/useResetVirtualizationBecauseDataChanged';
 import { useApplyRecordOperationToRows } from '@/object-record/record-table/virtualization/hooks/useApplyRecordOperationToRows';
+import { RecordTableVisibleRowsRefreshContext } from '@/object-record/record-table/contexts/RecordTableVisibleRowsRefreshContext';
 
 export const RecordTableVirtualizedDataChangedEffect = () => {
+  const refreshVisibleRows =
+    RecordTableVisibleRowsRefreshContext.useContextOrThrow();
   const { objectMetadataItem } = useRecordIndexContextOrThrow();
-  const { objectNameSingular } = useRecordTableContextOrThrow();
-
-  const { resetVirtualizationBecauseDataChanged } =
-    useResetVirtualizationBecauseDataChanged(objectNameSingular);
-
   const { getShouldResetTableVirtualizationForUpdateInputs } =
     useGetShouldResetTableVirtualizationForUpdateInputs();
 
@@ -25,8 +21,8 @@ export const RecordTableVirtualizedDataChangedEffect = () => {
     removeRowsOfDeletedRecords,
   } = useApplyRecordOperationToRows();
 
-  const debouncedResetVirtualizationBecauseDataChanged = useDebouncedCallback(
-    resetVirtualizationBecauseDataChanged,
+  const debouncedRefreshVisibleRows = useDebouncedCallback(
+    refreshVisibleRows,
     SSE_TABLE_DEBOUNCE_TIME_IN_MS_TO_AVOID_SSE_OWN_EVENTS_RACE_CONDITION,
     { leading: false },
   );
@@ -45,14 +41,14 @@ export const RecordTableVirtualizedDataChangedEffect = () => {
             : objectRecordOperation.result.updateInputs;
 
         if (getShouldResetTableVirtualizationForUpdateInputs(updateInputs)) {
-          debouncedResetVirtualizationBecauseDataChanged();
+          debouncedRefreshVisibleRows();
         }
 
         return;
       }
       case 'create-one': {
         if (!insertRowForCreatedRecord(objectRecordOperation.createdRecord)) {
-          debouncedResetVirtualizationBecauseDataChanged();
+          debouncedRefreshVisibleRows();
         }
 
         return;
@@ -65,7 +61,7 @@ export const RecordTableVirtualizedDataChangedEffect = () => {
             : objectRecordOperation.deletedRecordIds;
 
         if (!removeRowsOfDeletedRecords(deletedRecordIds)) {
-          debouncedResetVirtualizationBecauseDataChanged();
+          debouncedRefreshVisibleRows();
         }
 
         return;
@@ -80,12 +76,12 @@ export const RecordTableVirtualizedDataChangedEffect = () => {
         forgetAppliedDeletionOfRecords(
           restoredRecords.map((record) => record.id),
         );
-        debouncedResetVirtualizationBecauseDataChanged();
+        debouncedRefreshVisibleRows();
 
         return;
       }
       default: {
-        debouncedResetVirtualizationBecauseDataChanged();
+        debouncedRefreshVisibleRows();
       }
     }
   };
@@ -95,5 +91,5 @@ export const RecordTableVirtualizedDataChangedEffect = () => {
     objectMetadataItemId: objectMetadataItem.id,
   });
 
-  return <></>;
+  return null;
 };
